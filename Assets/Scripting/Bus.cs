@@ -7,26 +7,38 @@ public class Bus : MonoBehaviour
     public float moveSpeed = 3f;
     public float targetZ = 2899f;
 
-    private bool isMoving = false;
+    public bool IsMoving { get; private set; }
+
+    public float exitStops = 2555f;
+    public bool HasReachedExitStop { get; private set; }
+
+    private Coroutine movementCoroutine;
 
     public void SpawnBus()
     {
         gameObject.SetActive(true);
-        Debug.Log("BUS SPAWNED");
-        StartCoroutine(MoveBus());
+        MoveToZ(targetZ);
     }
 
-    IEnumerator MoveBus()
+    public void MoveToZ(float destinationZ)
     {
-        isMoving = true;
-        Debug.Log("BUS MOVING");
+        if (movementCoroutine != null)
+            StopCoroutine(movementCoroutine);
 
-        while (transform.position.z > targetZ)
+        HasReachedExitStop = false;
+        movementCoroutine = StartCoroutine(MoveBus(destinationZ));
+    }
+
+    IEnumerator MoveBus(float destinationZ)
+    {
+        IsMoving = true;
+
+        while (Mathf.Abs(transform.position.z - destinationZ) > 0.05f)
         {
             Vector3 targetPosition = new Vector3(
                 transform.position.x,
                 transform.position.y,
-                targetZ
+                destinationZ
             );
 
             transform.position = Vector3.MoveTowards(
@@ -38,7 +50,15 @@ public class Bus : MonoBehaviour
             yield return null;
         }
 
-        isMoving = false;
+        transform.position = new Vector3(
+            transform.position.x,
+            transform.position.y,
+            destinationZ
+        );
+
+        IsMoving = false;
+        HasReachedExitStop = Mathf.Abs(destinationZ - exitStops) < 0.05f;
+        movementCoroutine = null;
     }
 }
 
